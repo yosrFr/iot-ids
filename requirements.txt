@@ -1,0 +1,22 @@
+# IoT-IDS — Python dependencies
+#
+# Workstation (notebooks 01–04: data prep, training, evaluation, SHAP plots):
+#   pip install -r requirements.txt
+#
+# Gateway runtime (detector + dashboard + live SHAP) needs only the subset marked
+# [gateway] below. The live SHAP uses XGBoost's native TreeSHAP, so the `shap`
+# package is NOT required on the gateway.
+#
+# Pin to the SAME versions on every machine so the saved model (models/ids_model.joblib)
+# unpickles without version-mismatch warnings. After installing, freeze exact versions:
+#   pip freeze > requirements.lock.txt
+
+numpy>=1.26            # [gateway]
+pandas>=2.0            # [gateway]
+scikit-learn==1.7.2    # [gateway]  pin to the version used to TRAIN the model
+xgboost>=2.0           # [gateway]  required to load/predict the XGBoost model + native SHAP
+joblib>=1.3            # [gateway]  loads the model bundle
+
+matplotlib>=3.7        # notebooks: plots
+shap>=0.44             # notebooks: SHAP report plots (not needed on the gateway)
+jupyter>=1.0           # notebooks

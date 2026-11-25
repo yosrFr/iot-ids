@@ -1,0 +1,89 @@
+{
+  "model_name": "XGBoost",
+  "selected_on": "score_ton_lab",
+  "lab_split": "held-out sessions ['S2']",
+  "macro_f1_test": 0.94,
+  "macro_f1_ton": 0.935,
+  "macro_f1_lab": 0.903,
+  "latency_ms_p50_p95_p99": [
+    2.3900499218143523,
+    3.0820350628346205,
+    3.747482973849396
+  ],
+  "size_mb": 1.71,
+  "per_class_test": {
+    "backdoor": {
+      "precision": 0.9678217821782178,
+      "recall": 0.9949109414758269,
+      "f1-score": 0.9811794228356336,
+      "support": 393.0
+    },
+    "ddos": {
+      "precision": 0.9698239731768651,
+      "recall": 0.9714525608732157,
+      "f1-score": 0.9706375838926175,
+      "support": 2382.0
+    },
+    "dos": {
+      "precision": 0.9881209503239741,
+      "recall": 0.9761735419630156,
+      "f1-score": 0.9821109123434705,
+      "support": 2812.0
+    },
+    "injection": {
+      "precision": 0.9883359253499222,
+      "recall": 0.9546820230345519,
+      "f1-score": 0.9712175241976566,
+      "support": 3994.0
+    },
+    "mitm": {
+      "precision": 0.5867507886435331,
+      "recall": 0.9253731343283582,
+      "f1-score": 0.7181467181467182,
+      "support": 201.0
+    },
+    "normal": {
+      "precision": 0.9926470588235294,
+      "recall": 0.9821077467558003,
+      "f1-score": 0.9873492785135403,
+      "support": 5086.0
+    },
+    "password": {
+      "precision": 0.992116434202547,
+      "recall": 0.9784688995215312,
+      "f1-score": 0.9852454080096357,
+      "support": 3344.0
+    },
+    "ransomware": {
+      "precision": 0.8245614035087719,
+      "recall": 0.94,
+      "f1-score": 0.8785046728971962,
+      "support": 50.0
+    },
+    "scanning": {
+      "precision": 0.992552471225457,
+      "recall": 0.9964316057774002,
+      "f1-score": 0.9944882557449334,
+      "support": 5885.0
+    },
+    "xss": {
+      "precision": 0.9032955159373312,
+      "recall": 0.9598163030998852,
+      "f1-score": 0.9306985805733371,
+      "support": 1742.0
+    },
+    "accuracy": 0.9772103982386342,
+    "macro avg": {
+      "precision": 0.920602630337015,
+      "recall": 0.9679416756829585,
+      "f1-score": 0.9399578357154738,
+      "support": 25889.0
+    },
+    "weighted avg": {
+      "precision": 0.9794353517103463,
+      "recall": 0.9772103982386342,
+      "f1-score": 0.9778992246311571,
+      "support": 25889.0
+    }
+  }
+}
