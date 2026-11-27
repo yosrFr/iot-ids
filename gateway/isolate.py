@@ -31,7 +31,7 @@ COMMENT = "iot-ids-isolate"       # tags our rules so we never touch others
 STATE = Path(__file__).resolve().parent / "blocked.json"
 
 # Never block these (gateway interfaces + honeypot). Override with detector.py --protect.
-PROTECTED_IPS = {"192.168.50.1", "192.168.60.1", "192.168.50.20", "127.0.0.1"}
+PROTECTED_IPS = {"192.168.50.1", "192.168.60.1", "192.168.50.20", "192.168.0.159" , "192.168.0.1", "127.0.0.1"}
 
 
 def _iptables(op, ip, dry):

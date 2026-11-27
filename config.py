@@ -35,7 +35,7 @@ COWRIE_JSON = RAW_DIR / "cowrie.json"  # /var/lib/docker/volumes/cowrie-logs/_da
 # ----------------------------------------------------------------------------
 # Kali had 192.168.50.10 before the network split, 192.168.60.10 after it.
 KALI_IPS = ["192.168.60.10", "192.168.50.10"]
-HONEYPOT_IPS = ["192.168.50.20"]
+HONEYPOT_IPS = ["192.168.50.20" , "192.168.0.135"]
 
 # Suricata names the flow initiator "src".
 # Most attack flows go Kali -> honeypot, but some flows are recorded the other way round
