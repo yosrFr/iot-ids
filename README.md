@@ -5,7 +5,7 @@ and detects them in real time on the gateway with a machine-learning model train
 on the public **TON_IoT** dataset plus traffic captured in the lab. Flagged devices
 are automatically isolated by the firewall, and every alert is explained with SHAP.
 
-> University project — *Honeypot IoT et détection d'intrusion par IA sur passerelle*.
+> University project : *Honeypot IoT et détection d'intrusion par IA sur passerelle*.
 > Runs entirely in an **isolated virtual lab**; see [Ethics & safety](#ethics--safety).
 
 ---
@@ -31,27 +31,27 @@ are automatically isolated by the firewall, and every alert is explained with SH
 ## Architecture
 
 ```
-                 ┌────────────────────────── gateway ──────────────────────────┐
-  Kali           │  Suricata (eve.json)  ·  detector.py  ·  isolate.py         │
- (attacker) ─────┤  iptables FORWARD     ·  attack dashboard :8080             │
- iot-attack 60.x │  routes 60.x / 70.x  ↔  50.x                                │
-                 └───────┬───────────────────────────────┬─────────────────────┘
-                         │ iot-lab 50.x                  │ wifi 70.x (USB AP)
-             ┌───────────┴─────────┐         ┌───────────┴───────────┐
-             │ honeypot 50.20      │         │ ESP32 (sensor+target) │
-             │  camera / SSH /     │         │  publishes temp →     │
-             │  bait MQTT broker   │         │  real broker 50.30    │
-             └─────────────────────┘         └───────────────────────┘
-                         │
-             ┌───────────┴───────────┐
-             │ iot-server 50.30      │
-             │  real MQTT broker +   │
-             │  temperature dashboard│
-             └───────────────────────┘
+                  ┌──────────────────────────── gateway (IDS) ─────────────────────────────┐
+   Kali           │  Suricata (eve.json)  ·  detector.py  ·  isolate.py                    │
+  (attacker) ─────┤  iptables FORWARD     ·  attack dashboard :8080                        │
+ iot-attack 60.x  │  forwards & routes:   60.x  ·  192.168.0.x   ↔   50.x                  │
+                  └─────┬─────────────────────────────────────────────┬────────────────────┘
+               iot-lab  │ 50.x                  enp0s10 192.168.0.159 │ (bridged to router)
+            ┌───────────┴──────────┐                      ┌───────────┴───────────┐
+            │ honeypot 50.20       │                      │ Wi-Fi router .1       │  physical AP
+            │  camera / SSH /      │                      └───────────┬───────────┘
+            │  bait MQTT broker    │                                  │ Wi-Fi
+            └──────────────────────┘                      ┌───────────┴─────────────────┐
+            ┌──────────────────────┐                      │ ESP32  192.168.0.135 +DHT11 │
+            │ iot-server 50.30     │                      │  temp/hum → broker 50.30    │
+            │  real MQTT broker +  │                      │  HTTP :80 = attack target   │
+            │  temperature dash    │                      │  default gateway → .159     │
+            │  :8081               │                      └─────────────────────────────┘
+            └──────────────────────┘
 ```
 
 Every device-to-service flow crosses the gateway, so Suricata and the detector see
-all of it — legitimate telemetry and attacks alike.
+all of it, legitimate telemetry and attacks alike.
 
 ## Repository structure
 
@@ -74,22 +74,29 @@ iot-ids/
 │   ├── detector.py           real-time detector (batch + --follow), escalation
 │   ├── isolate.py            iptables isolation (auto-expiring)
 │   ├── dashboard.py          attack dashboard (stdlib web server, :8080)
-│   ├── explain.py            per-alert SHAP (XGBoost native TreeSHAP)
-│   └── setup_wifi_ap.sh      USB Wi-Fi adapter → access point (hostapd + dnsmasq)
+│   └── explain.py            per-alert SHAP (XGBoost native TreeSHAP)
 │
 ├── iot-server/
 │   ├── temp_dashboard.py     legitimate telemetry dashboard (:8081)
 │   └── sim_sensor.py         fake ESP32 publisher for testing without hardware
 │
 ├── honeypot/
-│   ├── docker-compose.yml    cowrie (SSH/Telnet), mosquitto (bait), nginx (camera)
+│   ├── README.md
+│   ├── mqtt
+│   │   └── mosquitto.conf
 │   └── camera/
 │       ├── default.conf      nginx config (logs login attempts to camera.log)
-│       └── html/index.html   fake IP-camera login page
+│       └── html
+│           └── index.html   fake IP-camera login page
 │
 ├── esp32/
-│   ├── esp32_iot_device.ino  firmware: Wi-Fi + MQTT publish + HTTP login target
-│   └── README.md             step-by-step ESP32 integration runbook
+│   ├── README.md                  ESP32 setup + flashing runbook
+│   ├── iot_device/
+│   │   ├── iot_device.ino         DHT11 telemetry + MQTT publish + HTTP login target
+│   │   └── secrets.h              (gitignored) real Wi-Fi SSID/password
+│   └── wifi_test/
+│       ├── wifi_test.ino          quick Wi-Fi connectivity test (prints the device IP)
+│       └── secrets.h              (gitignored) real Wi-Fi SSID/password
 │
 ├── attacks/                  Kali attack scripts (zsh) + wordlists/payloads
 │   ├── logrun.zsh  normal_traffic.zsh  telnet_brute.zsh  pass_camera_page.zsh
@@ -98,8 +105,9 @@ iot-ids/
 │
 ├── models/                   committed: ids_model.joblib + metrics.json + model_comparison.csv
 ├── data/
-│   ├── raw/        (gitignored) TON_IoT CSV, eve.json captures
-│   ├── interim/    (gitignored)
+│   ├── raw/        (gitignored) Train_Test_Network.csv (TON_IoT CSV), 
+│   │                eve.json, cowrie.json, camera.log, attack_log.csv
+│   ├── interim/    (gitignored) lab_labeled.csv, reconstructed_windows_auto.csv, ton_iot_clean.scv
 │   └── processed/  (gitignored) train.csv, test.csv, schema.json
 │
 └── docs/
