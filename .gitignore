@@ -43,3 +43,6 @@ Thumbs.db
 .env
 *.key
 secrets.*
+
+# ───────── Docs (Report figures) ─────────
+docs/figures

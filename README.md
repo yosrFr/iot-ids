@@ -5,7 +5,7 @@ and detects them in real time on the gateway with a machine-learning model train
 on the public **TON_IoT** dataset plus traffic captured in the lab. Flagged devices
 are automatically isolated by the firewall, and every alert is explained with SHAP.
 
-> University project : *Honeypot IoT et détection d'intrusion par IA sur passerelle*.
+> University project : _Honeypot IoT et détection d'intrusion par IA sur passerelle_.
 > Runs entirely in an **isolated virtual lab**; see [Ethics & safety](#ethics--safety).
 
 ---
@@ -22,36 +22,42 @@ are automatically isolated by the firewall, and every alert is explained with SH
 - **Automatic isolation**: when one source IP produces several attack flows within a
   short window, the gateway blocks it with `iptables` (auto-expiring).
 - **Dashboards**: a live attack dashboard (flagged flows, isolated IPs, recent alerts)
-  and a separate temperature dashboard for the legitimate device telemetry.
+  and a separate temperature and humidity dashboard for the legitimate device telemetry.
 - **Explainability (SHAP)**: global + per-alert explanations in the notebook (report),
   and a live `why:` on every gateway alert.
-- **Real device**: an ESP32 publishes temperature over Wi-Fi through the gateway to the
+- **Real device**: an ESP32 publishes temperature and humidity over Wi-Fi through the gateway to the
   real broker, and doubles as an attack target.
 
 ## Architecture
 
-```
-                  ┌──────────────────────────── gateway (IDS) ─────────────────────────────┐
-   Kali           │  Suricata (eve.json)  ·  detector.py  ·  isolate.py                    │
-  (attacker) ─────┤  iptables FORWARD     ·  attack dashboard :8080                        │
- iot-attack 60.x  │  forwards & routes:   60.x  ·  192.168.0.x   ↔   50.x                  │
-                  └─────┬─────────────────────────────────────────────┬────────────────────┘
-               iot-lab  │ 50.x                  enp0s10 192.168.0.159 │ (bridged to router)
-            ┌───────────┴──────────┐                      ┌───────────┴───────────┐
-            │ honeypot 50.20       │                      │ Wi-Fi router .1       │  physical AP
-            │  camera / SSH /      │                      └───────────┬───────────┘
-            │  bait MQTT broker    │                                  │ Wi-Fi
-            └──────────────────────┘                      ┌───────────┴─────────────────┐
-            ┌──────────────────────┐                      │ ESP32  192.168.0.135 +DHT11 │
-            │ iot-server 50.30     │                      │  temp/hum → broker 50.30    │
-            │  real MQTT broker +  │                      │  HTTP :80 = attack target   │
-            │  temperature dash    │                      │  default gateway → .159     │
-            │  :8081               │                      └─────────────────────────────┘
-            └──────────────────────┘
-```
+![Network topology](docs/architecture.png)
+
+The gateway sits between three subnets: **iot-attack** (`192.168.60.0/24`, Kali),
+**iot-lab** (`192.168.50.0/24`, honeypot + iot-server), and the **Wi-Fi LAN**
+(`192.168.0.0/24`, a physical router with the ESP32 at `.135`). It routes between
+them with `iptables` and runs Suricata, the detector, the isolation logic, and the
+attack dashboard.
 
 Every device-to-service flow crosses the gateway, so Suricata and the detector see
 all of it, legitimate telemetry and attacks alike.
+
+> The gateway run here as a Debian VM. It
+> uses only standard Linux networking (NetworkManager, Suricata, iptables, Python),
+> so the same setup runs unchanged on a Raspberry Pi.
+
+## Hardware wiring (ESP32 + DHT11)
+
+The ESP32 reads a **DHT11** temperature/humidity sensor. We used the **3-pin DHT11
+module** (built-in pull-up resistor), wired to the board as follows:
+
+| DHT11 module | ESP32 pin |
+| ------------ | --------- |
+| VCC / `+`    | 3V3       |
+| DATA / `OUT` | GPIO4     |
+| GND / `-`    | GND       |
+
+See [`docs/wiring_diagram.png`](docs/wiring_diagram.png) for the schematic and
+[`esp32/README.md`](esp32/README.md) for the full flashing runbook.
 
 ## Repository structure
 
@@ -105,14 +111,16 @@ iot-ids/
 │
 ├── models/                   committed: ids_model.joblib + metrics.json + model_comparison.csv
 ├── data/
-│   ├── raw/        (gitignored) Train_Test_Network.csv (TON_IoT CSV), 
+│   ├── raw/        (gitignored) Train_Test_Network.csv (TON_IoT CSV),
 │   │                eve.json, cowrie.json, camera.log, attack_log.csv
 │   ├── interim/    (gitignored) lab_labeled.csv, reconstructed_windows_auto.csv, ton_iot_clean.scv
 │   └── processed/  (gitignored) train.csv, test.csv, schema.json
 │
 └── docs/
-    ├── architecture.png      topology / wiring diagram
-    └── report.pdf            final report
+    ├── architecture.png       network topology diagram
+    ├── wiring_diagram.png      ESP32 + DHT11 wiring (schéma de câblage)
+    ├── hardening-guide.md      IoT security best-practices guide
+    └── report.pdf              final report
 ```
 
 > Code lives on four machines in the lab (workstation, gateway, honeypot, Kali, server).
@@ -161,13 +169,13 @@ and watch the detector flag, explain, and isolate.
 
 ## Results (held-out test set)
 
-| metric | value |
-|---|---|
-| XGBoost macro-F1 (full test) | **0.940** |
-| macro-F1 on held-out lab flows | 0.903 |
-| transfer (TON_IoT-only → lab) | 0.258 → **0.781** with lab data |
-| false-alarm rate on normal traffic | ~1% per flow |
-| single-flow latency (XGBoost) | ~2 ms |
+| metric                             | value                           |
+| ---------------------------------- | ------------------------------- |
+| XGBoost macro-F1 (full test)       | **0.940**                       |
+| macro-F1 on held-out lab flows     | 0.903                           |
+| transfer (TON_IoT-only → lab)      | 0.258 → **0.918** with lab data |
+| false-alarm rate on normal traffic | ~1% per flow                    |
+| single-flow latency (XGBoost)      | a few ms per flow               |
 
 Top SHAP features: `src_bytes`, `duration`, `dst_bytes`, `src_pkts`. The detector is a
 flow size-and-timing behaviour model. See notebook 04, section 12 for the full explanation.
@@ -178,6 +186,12 @@ This project runs in an **isolated VirtualBox lab** on host-only / internal netw
 no route to the internet or any third party. The attack scripts and wordlists are for use
 **only** against the lab's own honeypots and devices. Do not run them against systems you
 do not own or have explicit permission to test.
+
+## IoT hardening guide
+
+A short, practical guide to securing real IoT devices, drawn from what the lab
+showed, is in [`docs/hardening-guide.md`](docs/hardening-guide.md) (also included as
+an appendix in the report).
 
 ## Assembling the repo
 

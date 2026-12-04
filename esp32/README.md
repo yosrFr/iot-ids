@@ -63,7 +63,7 @@ Adjust these to match your network.
    ```bash
    mosquitto_sub -h localhost -t 'home/sensor/esp32/#' -v
    ```
-   and watch the temperature dashboard at `http://<iot-server>:8081/`.
+   and watch the temperature and humidity dashboard at `http://<iot-server>:8081/`.
 
 The gateway routing, firewall, and Suricata changes that let the device reach the broker and be
 attacked are documented in the main project README / status.
